@@ -30,8 +30,10 @@ int main(void){
     }
 
     while (!glfwWindowShouldClose(window)){
+        glClearColor(0.0f, 1.0f, 0.0f, 1.0f);
         glfwSwapBuffers(window);
         glfwPollEvents();
+        glClear(GL_COLOR_BUFFER_BIT);
     }
     
 
