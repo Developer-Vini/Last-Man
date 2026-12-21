@@ -3,5 +3,13 @@
 #include <stdio.h>
 
 int main(void){
+
+
+    if(!glfwInit()){
+        printf("Error initializing GLFW");
+        return 1;
+    }
+
     return 0;
+
 }
