@@ -4,6 +4,14 @@
 
 int main(void){
 
+    float vertices[] = {
+        0.0f,  0.5f, 0.0f,
+       -0.5f, -0.5f, 0.0f,
+        0.5f, -0.5f, 0.0f
+    };
+
+
+    unsigned int VBO;
 
     if(!glfwInit()){
         printf("Error initializing GLFW");
@@ -28,6 +36,10 @@ int main(void){
         glfwTerminate();
         return 1;
     }
+
+    glGenBuffers(1, &VBO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
     while (!glfwWindowShouldClose(window)){
         glClearColor(0.0f, 1.0f, 0.0f, 1.0f);
