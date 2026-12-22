@@ -12,6 +12,8 @@ int main(void){
 
 
     unsigned int VBO;
+    unsigned int VAO;
+
 
     if(!glfwInit()){
         printf("Error initializing GLFW");
@@ -41,11 +43,16 @@ int main(void){
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
+    glGenVertexArrays(1, &VAO);
+    glBindVertexArray(VAO);
+    glVertexAttribPointer(0, sizeof(vertices), GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
     while (!glfwWindowShouldClose(window)){
         glClearColor(0.0f, 1.0f, 0.0f, 1.0f);
-        glfwSwapBuffers(window);
-        glfwPollEvents();
         glClear(GL_COLOR_BUFFER_BIT);
+        glfwPollEvents();
+        glfwSwapBuffers(window);
     }
     
 
