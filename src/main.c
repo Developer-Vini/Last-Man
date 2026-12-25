@@ -1,6 +1,7 @@
 #include  <glad/gl.h>
 #include <GLFW/glfw3.h>
 #include <stdio.h>
+#include <shader.h>
 
 int main(void){
 
@@ -65,20 +66,12 @@ int main(void){
         return 1;
     }
 
-    GLuint program = glCreateProgram();
-
-    unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER); 
-    unsigned int fragmetShader = glCreateShader(GL_FRAGMENT_SHADER);
-
-    glGenBuffers(1, &VBO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
     glGenVertexArrays(1, &VAO);
     glBindVertexArray(VAO);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
+    glGenBuffers(1, &VBO);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
@@ -86,29 +79,12 @@ int main(void){
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
     
-    glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
-    glCompileShader(vertexShader);
-    
-    glShaderSource(fragmetShader, 1, &fragmentShaderSource, NULL);
-    glCompileShader(fragmetShader);
-    
-    glAttachShader(program, vertexShader);
-    glAttachShader(program, fragmetShader);
+    unsigned int program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
 
-    glLinkProgram(program);
-    glUseProgram(program);
-
-    int success;
-
-    glGetShaderiv(vertexShader, GL_COMPILE_STATUS, &success);
-
-    if(!success){
-        char infoLog[512];
-        glGetShaderInfoLog(vertexShader, 512, NULL, infoLog);
-        printf("shader error: %s\n", infoLog);
+    if(!program){
+        printf("error t init program: %s\n", program);
+        return 0;
     }
-
-    
     while (!glfwWindowShouldClose(window)){
         glClearColor(0.0f, 1.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
