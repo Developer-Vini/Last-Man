@@ -72,7 +72,7 @@ int main(void){
     
     unsigned int program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
     
-    glGenVertexArrays(1, &VAO);
+    glGenVertexArrays(1, &terrain VAO);
     glBindVertexArray(VAO);
     
     glGenBuffers(1, &VBO);

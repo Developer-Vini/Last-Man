@@ -14,8 +14,10 @@ Terrain createTerrain(void){
     Terrain terrain = {0};
 
     static float vertices[TERRAIN_RESOLUTION * TERRAIN_RESOLUTION * 6];
+    static unsigned int indices[TERRAIN_SIZE * TERRAIN_SIZE * 6];
 
     int i = 0;
+    int k = 0;
 
     for(int z = 0; z < TERRAIN_RESOLUTION; z++){
         for(int x = 0; x < TERRAIN_RESOLUTION; x++){
@@ -34,6 +36,23 @@ Terrain createTerrain(void){
         }
     }
 
-    return terrain;
+    for(int z = 0; z < TERRAIN_SIZE; z++){
+        for (int x = 0; x < TERRAIN_SIZE; x++){
 
+            unsigned int a = z * TERRAIN_RESOLUTION + x;
+            unsigned int b = a + 1;
+            unsigned int c = a + TERRAIN_RESOLUTION;
+            unsigned int d = c + 1;
+
+            indices[k++] = a;
+            indices[k++] = c;
+            indices[k++] = b;
+
+            indices[k++] = b;
+            indices[k++] = c;
+            indices[k++] = d;
+        }
+    }
+
+    return terrain;
 }
