@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <shader.h>
 #include <cglm/cglm.h>
+#include "terrain.h"
 
 int main(void){
 
