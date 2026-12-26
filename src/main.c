@@ -2,16 +2,17 @@
 #include <GLFW/glfw3.h>
 #include <stdio.h>
 #include <shader.h>
+#include <cglm/cglm.h>
 
 int main(void){
 
     float vertices[] = {
-        -10.0f,  0.0f, 0.0f,  0.3f, 0.3f, 0.3f,
-        -10.0f,  0.0f, 0.0f,  0.3f, 0.3f, 0.3f,
-         10.0f,  0.0f, 0.0f,  0.3f, 0.3f, 0.3f,
-         10.0f,  0.0f, 0.0f,  0.3f, 0.3f, 0.3f
+        -10.0f,  0.0f, 10.0f,  0.3f, 0.3f, 0.3f,
+        -10.0f,  0.0f, -10.0f,  0.3f, 0.3f, 0.3f,
+         10.0f,  0.0f, -10.0f,  0.3f, 0.3f, 0.3f,
+         10.0f,  0.0f, 10.0f,  0.3f, 0.3f, 0.3f
     };
-    
+
     unsigned int indices[] = {
         0, 1, 2,
         0, 2, 3
@@ -26,10 +27,12 @@ int main(void){
         "#version 330 core\n"
         "layout (location = 0) in vec3 position;\n"
         "layout (location = 1) in vec3 color;\n"
+        "uniform mat4 view;\n"
+        "uniform mat4 projection;\n"
         "out vec3 vertexColor;\n"
         
         "void main(){\n"
-        "gl_Position = vec4(position, 1.0);\n"
+        "gl_Position = projection * view * vec4(position, 1.0);\n"
         "vertexColor = color;\n"
         "}\n";
 
@@ -65,15 +68,19 @@ int main(void){
         glfwTerminate();
         return 1;
     }
-
+    
+    unsigned int program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
+    
     glGenVertexArrays(1, &VAO);
     glBindVertexArray(VAO);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-
+    
     glGenBuffers(1, &VBO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
@@ -81,16 +88,36 @@ int main(void){
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
     
-    unsigned int program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
 
     if(!program){
         printf("error t init program: %u\n", program);
         return 0;
     }
+
+    vec3 cameraPosition = { 0.0f, 1.0f, 5.0f };
+    vec3 cameraTarget = { 0.0f, 0.0f, 0.0f };
+    vec3 cameraUp = { 0.0f, 1.0f, 0.0f };
+
+    mat4 view;
+    mat4 projection;
+
+    glm_lookat(cameraPosition, cameraTarget, cameraUp, view);
+    glm_perspective(glm_rad(45.0f), 1280.0f / 720.0f, 0.1f, 100.0f, projection);
+
+
+    int viewLoc = glGetUniformLocation(program, "view");
+    int projectionLoc = glGetUniformLocation(program, "projection");
+
+    glUseProgram(program);
+
+    glUniformMatrix4fv(viewLoc, 1, GL_FALSE, view[0]);
+    glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, projection[0]);
+
+    glEnable(GL_DEPTH_TEST);
     while (!glfwWindowShouldClose(window)){
         glClearColor(0.0f, 1.0f, 0.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
         glUseProgram(program);
         glBindVertexArray(VAO);
         // glDrawArrays(GL_TRIANGLES, 0, 6);
