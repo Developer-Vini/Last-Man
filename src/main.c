@@ -32,18 +32,27 @@ int main(void){
         "uniform mat4 view;\n"
         "uniform mat4 projection;\n"
         "out vec3 vertexColor;\n"
-        
+        "out vec3 viewPosition;\n"
+
         "void main(){\n"
-        "gl_Position = projection * view * vec4(position, 1.0);\n"
-        "vertexColor = color;\n"
+        "   vec4 pos = view * vec4(position, 1.0);\n"
+        "   viewPosition = pos.xyz;\n"
+        "   gl_Position = projection * pos;\n"
+        "   vertexColor = color;\n"
         "}\n";
 
     const char *fragmentShaderSource = 
         "#version 330 core\n"
+        "in vec3 viewPosition;\n"
         "out vec4 FragColor;\n"
         "in vec3 vertexColor;\n"
         "void main(){\n"
-        "   FragColor = vec4(vertexColor, 1.0);\n"
+        "   vec3 fogColor = vec3(0.38, 0.42, 0.40);\n"
+        "   float distance = length(viewPosition);\n"
+        "   float density = 0.06;\n"
+        "   float fog = exp(-density * distance);\n"
+        "   vec3 finalColor = mix(fogColor, vertexColor, fog);\n"
+        "   FragColor = vec4(finalColor, 1.0);\n"
         "}\n";
         
     if(!glfwInit()){
@@ -133,7 +142,7 @@ int main(void){
     
     glEnable(GL_DEPTH_TEST);
     while (!glfwWindowShouldClose(window)){
-        glClearColor(0.45f, 0.52f, 0.58f, 1.0f);
+        glClearColor(0.38f, 0.42f, 0.40f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         double currentFrame = glfwGetTime();
