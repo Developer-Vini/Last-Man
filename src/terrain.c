@@ -54,5 +54,27 @@ Terrain createTerrain(void){
         }
     }
 
+    glGenVertexArrays(1, &terrain.VAO);
+    glBindVertexArray(terrain.VAO);
+
+    glGenBuffers(1, &terrain.VBO);
+    glBindBuffer(GL_ARRAY_BUFFER, terrain.VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
+
+    
+    glGenBuffers(1, &terrain.EBO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, terrain.EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+    
+
+    terrain.indexCount = k;
+
     return terrain;
 }

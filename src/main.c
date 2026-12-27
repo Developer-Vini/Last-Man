@@ -4,6 +4,7 @@
 #include <shader.h>
 #include <cglm/cglm.h>
 #include "terrain.h"
+#include <math.h>
 
 int main(void){
 
@@ -44,12 +45,11 @@ int main(void){
         "void main(){\n"
         "   FragColor = vec4(vertexColor, 1.0);\n"
         "}\n";
-
         
-        if(!glfwInit()){
-            printf("Error initializing GLFW");
-            return 1;
-        }
+    if(!glfwInit()){
+        printf("Error initializing GLFW");
+        return 1;
+    }
     
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -69,10 +69,12 @@ int main(void){
         glfwTerminate();
         return 1;
     }
+
+        Terrain terrain = createTerrain();
     
     unsigned int program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
     
-    glGenVertexArrays(1, &terrain VAO);
+    glGenVertexArrays(1, &VAO);
     glBindVertexArray(VAO);
     
     glGenBuffers(1, &VBO);
@@ -96,33 +98,78 @@ int main(void){
     }
 
     vec3 cameraPosition = { 0.0f, 1.0f, 5.0f };
-    vec3 cameraTarget = { 0.0f, 0.0f, 0.0f };
+    vec3 cameraTarget;
+
+    vec3 cameraFront = { 0.0f, 0.0f, -1.0f };
     vec3 cameraUp = { 0.0f, 1.0f, 0.0f };
+
+    float speed = 4.0f;
+    float sensitivity = 0.1f;
+
+    float yaw = -90.0f;
+    float pitch = 0.0f;
+
+    double lastFrame = glfwGetTime();
+
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+    double lastX;
+    double lastY;
+
+    glfwGetCursorPos(window, &lastX, &lastY);
 
     mat4 view;
     mat4 projection;
 
-    glm_lookat(cameraPosition, cameraTarget, cameraUp, view);
     glm_perspective(glm_rad(45.0f), 1280.0f / 720.0f, 0.1f, 100.0f, projection);
-
+    
 
     int viewLoc = glGetUniformLocation(program, "view");
     int projectionLoc = glGetUniformLocation(program, "projection");
-
+    
     glUseProgram(program);
 
-    glUniformMatrix4fv(viewLoc, 1, GL_FALSE, view[0]);
     glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, projection[0]);
-
+    
     glEnable(GL_DEPTH_TEST);
     while (!glfwWindowShouldClose(window)){
-        glClearColor(0.0f, 1.0f, 0.0f, 1.0f);
+        glClearColor(0.45f, 0.52f, 0.58f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+        double currentFrame = glfwGetTime();
+        float deltaTime = (float)(currentFrame - lastFrame);
+        lastFrame = currentFrame;
+
+        double mouseX;
+        double mouseY;
+        glfwGetCursorPos(window, &mouseX, &mouseY);
+
+
+        yaw += (float)(mouseX - lastX) * sensitivity;
+        pitch += (float)(lastY - mouseY) * sensitivity;
+
+        lastX = mouseX;
+        lastY = mouseY;
+// 
+        if(pitch < 89.0f){
+            pitch = 89.0f;
+        }
+        if(pitch < -89.0f){
+            pitch = -89.0f;
+        }
+
+        cameraFront[0] = cosf(glm_rad(yaw) * cosf(glm_rad(pitch)));
+        cameraFront[1] = sinf(glm_rad(pitch));
+        cameraFront[2] = sinf(glm_rad(yaw)) * cosf(glm_rad(pitch));
+
+        glm_vec3_normalize(cameraFront);
+
         glUseProgram(program);
-        glBindVertexArray(VAO);
+        glm_lookat(cameraPosition, cameraTarget, cameraUp, view);
+        glUniformMatrix4fv(viewLoc, 1, GL_FALSE, view[0]);
+        glBindVertexArray(terrain.VAO);
         // glDrawArrays(GL_TRIANGLES, 0, 6);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)0);
+        glDrawElements(GL_TRIANGLES, terrain.indexCount, GL_UNSIGNED_INT, (void*)0);
         glfwPollEvents();
         glfwSwapBuffers(window);
     }
