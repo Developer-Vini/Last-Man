@@ -139,9 +139,10 @@ int main(void){
         double currentFrame = glfwGetTime();
         float deltaTime = (float)(currentFrame - lastFrame);
         lastFrame = currentFrame;
-
         double mouseX;
         double mouseY;
+        float velocity = speed * deltaTime;
+        
         glfwGetCursorPos(window, &mouseX, &mouseY);
 
 
@@ -150,19 +151,43 @@ int main(void){
 
         lastX = mouseX;
         lastY = mouseY;
-// 
-        if(pitch < 89.0f){
+
+        if(pitch > 89.0f){
             pitch = 89.0f;
         }
         if(pitch < -89.0f){
             pitch = -89.0f;
         }
 
-        cameraFront[0] = cosf(glm_rad(yaw) * cosf(glm_rad(pitch)));
+        cameraFront[0] = cosf(glm_rad(yaw)) * cosf(glm_rad(pitch));
         cameraFront[1] = sinf(glm_rad(pitch));
         cameraFront[2] = sinf(glm_rad(yaw)) * cosf(glm_rad(pitch));
 
         glm_vec3_normalize(cameraFront);
+
+        vec3 right;
+        vec3 foward = { cosf(glm_rad(yaw)), 0.0f, sinf(glm_rad(yaw))};
+
+        glm_vec3_cross(foward, cameraUp, right);
+        glm_vec3_normalize(right);
+
+        for(int i = 0; i < 3; i++){
+            if(glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS){
+                cameraPosition[i] += foward[i] * velocity;
+            }
+            if(glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS){
+                cameraPosition[i] -= foward[i] * velocity;
+            }
+            if(glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS){
+                cameraPosition[i] -= right[i] * velocity;
+            }
+            if(glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS){
+                cameraPosition[i] += right[i] * velocity;
+            }
+        }
+
+        cameraPosition[1] = getTerrainHeight(cameraPosition[0], cameraPosition[2]) + 1.7f;
+        glm_vec3_add(cameraPosition, cameraFront, cameraTarget);
 
         glUseProgram(program);
         glm_lookat(cameraPosition, cameraTarget, cameraUp, view);
