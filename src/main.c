@@ -8,7 +8,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 #include "model.h"
-
+#include <stdlib.h>
 
 static void drawModel(Model *object, unsigned int program, float x, float z, float scale, float rotation){
 
@@ -72,6 +72,16 @@ unsigned int loadTexture(const char *path){
 
     return texture;
 }
+
+
+typedef struct{
+    Model *model;
+    float x, z;
+    float scale;
+    float rotation;
+} ForestObject;
+
+
 
 int main(void){
 
@@ -288,6 +298,38 @@ int main(void){
     glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, projection[0]);
     
     glEnable(GL_DEPTH_TEST);
+    
+    ForestObject forest[400];
+    int forestCount = 0;
+
+    srand(42);
+
+    for(int x = 0; x < 20; x++){
+        for(int z = 0; z < 20; z++){
+            ForestObject *obj = &forest[forestCount++];
+
+            obj->x = -75.0f + x * 7.5f + (rand() % 60) / 10.0f;
+            obj->z = -75.0f + x * 7.5f + (rand() % 60) / 10.0f;
+            obj->rotation = glm_rad(rand() % 360);
+        
+            int type = rand() % 5;
+
+            if(type == 0){
+                obj->model = &maple;
+                obj->scale = 0.30f;
+            }else if(type == 1){
+                obj->model = &bush;
+                obj->scale = 0.15;
+            }else{
+                obj->model = &pine;
+                obj->scale = 0.12f;
+            }
+
+            obj->scale *= 0.8f + (rand() % 45) / 100.0f;        
+        }
+    }
+    
+    
     while (!glfwWindowShouldClose(window)){
         glClearColor(0.38f, 0.42f, 0.40f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
