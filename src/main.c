@@ -304,15 +304,40 @@ int main(void){
 
     srand(42);
 
-    for(int x = 0; x < 20; x++){
-        for(int z = 0; z < 20; z++){
-            ForestObject *obj = &forest[forestCount++];
-
-            obj->x = -75.0f + x * 7.5f + (rand() % 60) / 10.0f;
-            obj->z = -75.0f + x * 7.5f + (rand() % 60) / 10.0f;
-            obj->rotation = glm_rad(rand() % 360);
+    // for(int x = 0; x < 15; x++){
+        for(int attempt = 0; attempt < 8000 && forestCount < 400; attempt++){
+            
+            float x = -75.0f + (rand() / (float)RAND_MAX) * 150.0f;
+            float z = -75.0f + (rand() / (float)RAND_MAX) * 150.0f;
+            // obj->rotation = glm_rad(rand() % 360);
         
             int type = rand() % 5;
+            int valid = 1;
+
+            for(int i = 0; i < forestCount; i++){
+                float dx = x - forest[i].x;
+                float dz = z - forest[i].z;
+
+                float spacing = 7.5f;
+
+                if(type == 1 || forest[i].model == &bush){
+                    spacing = 2.0f;
+                }
+                if(dx * dx + dz * dz < spacing * spacing){
+                    valid = 0;
+                    break;
+                }
+            }
+
+            if(!valid){
+                continue;
+            }
+            ForestObject *obj = &forest[forestCount++];
+
+
+            obj->x = x;
+            obj->z = z;
+            obj->rotation = glm_rad(rand() % 360);
 
             if(type == 0){
                 obj->model = &maple;
@@ -327,7 +352,7 @@ int main(void){
 
             obj->scale *= 0.8f + (rand() % 45) / 100.0f;        
         }
-    }
+    // }
     
     
     while (!glfwWindowShouldClose(window)){
@@ -412,9 +437,23 @@ int main(void){
 
         glUniform1i(glGetUniformLocation(modelProgram, "tex"), 0);
 
-        drawModel(&pine, modelProgram, 0, -5, 0.12f, 0);
-        drawModel(&maple, modelProgram, 5, -8, 0.30f, 0);
-        drawModel(&bush, modelProgram, -2, -1, 0.15f, 0);
+        // drawModel(&pine, modelProgram, 0, -5, 0.12f, 0);
+        // drawModel(&maple, modelProgram, 5, -8, 0.30f, 0);
+        // drawModel(&bush, modelProgram, -2, -1, 0.15f, 0);
+
+        for(int i = 0; i < forestCount; i++){
+            ForestObject *obj = &forest[i];
+
+
+            float dx = obj->x - cameraPosition[0];
+            float dz = obj->z - cameraPosition[2];
+
+            if(dx * dx + dz * dz > 60.0f * 60.0f){
+                continue;
+            }
+
+            drawModel(obj->model, modelProgram, obj->x, obj->z, obj->scale, obj->rotation);
+        }
 
         glfwPollEvents();
         glfwSwapBuffers(window);
@@ -427,4 +466,3 @@ int main(void){
     return 0;
 
 }
-
