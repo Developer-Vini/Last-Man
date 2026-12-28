@@ -5,6 +5,40 @@
 #include <cglm/cglm.h>
 #include "terrain.h"
 #include <math.h>
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
+
+unsigned int loadTexture(const char *path){
+    int width, height, channels;
+    unsigned char *data = stbi_load(
+        path, &width, &height, &channels, 3
+    );
+
+    if(!data){
+        printf("error l tex: %s\n", path);
+        return 0;
+    }
+
+    unsigned int texture;
+
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+    
+    stbi_image_free(data);
+
+    return texture;
+}
 
 int main(void){
 
@@ -66,7 +100,7 @@ int main(void){
         "   vec3 fogColor = vec3(0.38, 0.42, 0.40);\n"
         "   float distance = length(viewPosition);\n"
         "   float density = 0.06;\n"
-        "   worldPosition = position;\n"
+        // "   worldPosition = position;\n"
         "   float fog = exp(-density * distance);\n"
         
         "   vec3 dirt = vec3(0.16, 0.12, 0.08);\n"
@@ -106,8 +140,16 @@ int main(void){
         return 1;
     }
 
-        Terrain terrain = createTerrain();
+    Terrain terrain = createTerrain();
     
+    unsigned int groundTexture = loadTexture("assets/textures/forrest_ground_01_diff_4k.jpg");
+    unsigned int leavesTexture = loadTexture("assets/textures/forest_leaves_02_diffuse_4k.jpg");
+
+    if(!groundTexture || !leavesTexture){
+        glfwTerminate();
+        return 1;
+    }
+
     unsigned int program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
     
     glGenVertexArrays(1, &VAO);
