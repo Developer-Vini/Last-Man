@@ -9,6 +9,37 @@
 #include "stb_image.h"
 #include "model.h"
 
+
+static void drawModel(Model *object, unsigned int program, float x, float z, float scale, float rotation){
+
+    mat4 transform;
+    glm_mat4_identity(transform);
+
+    glm_translate(transform, (vec3){x, getTerrainHeight(x, z), z});
+
+    glm_rotate(transform, rotation, (vec3){0, 1, 0});
+    glm_scale(transform, (vec3){scale, scale, scale});
+
+    glUniformMatrix4fv(glGetUniformLocation(program, "model"), 1, GL_FALSE, transform[0]);
+
+    for (int i = 0; i < object->meshCount; i++){
+        ModelMesh *mesh = &object->meshes[i];
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, mesh->texture);
+
+        glUniform1i(glGetUniformLocation(program, "hasTexture"), mesh->texture != 0);
+
+        glBindVertexArray(mesh->VAO);
+
+        glDrawElements(GL_TRIANGLES, mesh->indexCount, GL_UNSIGNED_INT, 0);
+
+    }
+
+}
+
+
+
 unsigned int loadTexture(const char *path){
     int width, height, channels;
     unsigned char *data = stbi_load(
@@ -121,6 +152,39 @@ int main(void){
         "   FragColor = vec4(finalColor, 1.0);\n"
         "}\n";
         
+    const char *modelVs = 
+        "#version 330 core\n"
+        "layout(location = 0) in vec3 position;\n"
+        "layout(location = 1) in vec2 uv;\n"
+        "uniform mat4 view;\n"
+        "uniform mat4 model;\n"
+        "uniform mat4 projection;\n"
+   
+        "out vec2 texCoord;\n"
+        "out vec3 viewPosition;\n"
+
+        "void main(){\n"
+        "   vec4 pos = view * model * vec4(position, 1.0);\n"
+        "   viewPosition = pos.xyz;\n"
+        "   texCoord = uv;\n"
+        "   gl_Position = projection * pos;\n"
+        "}\n";
+
+    const char *modelFs = 
+        "#version 330 core\n"
+        "in vec2 texCoord;\n"
+        "in vec3 viewPosition;\n"
+        "uniform sampler2D tex;\n"
+        "uniform bool hasTexture;\n"
+        "out vec4 FragColor;\n"
+        "void main(){\n"
+        "   vec4 color = hasTexture ? texture(tex, texCoord) : vec4(0.25, 0.18, 0.10, 1.0);\n"
+        "   if(color.a < 0.45) discard;\n"
+        "   float fog = exp(-0.06 * length(viewPosition));\n"
+        "   vec3 result = mix(vec3(0.38, 0.42, 0.40), color.rgb, fog);\n"
+        "   FragColor = vec4(result, 1.0);\n"
+        "}\n";
+
     if(!glfwInit()){
         printf("Error initializing GLFW");
         return 1;
@@ -144,6 +208,11 @@ int main(void){
         glfwTerminate();
         return 1;
     }
+
+
+    
+    unsigned int modelProgram = createShaderProgram(modelVs, modelFs);
+
 
     Terrain terrain = createTerrain();
     
@@ -174,7 +243,6 @@ int main(void){
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
     
-//
     if(!program){
         printf("error t init program: %u\n", program);
         return 0;
@@ -293,6 +361,19 @@ int main(void){
         glBindVertexArray(terrain.VAO);
         // glDrawArrays(GL_TRIANGLES, 0, 6);
         glDrawElements(GL_TRIANGLES, terrain.indexCount, GL_UNSIGNED_INT, (void*)0);
+
+
+        glUseProgram(modelProgram);
+
+        glUniformMatrix4fv(glGetUniformLocation(modelProgram, "view"), 1, GL_FALSE, view[0]);
+        glUniformMatrix4fv(glGetUniformLocation(modelProgram, "projection"), 1, GL_FALSE, projection[0]);
+
+        glUniform1i(glGetUniformLocation(modelProgram, "tex"), 0);
+
+        drawModel(&pine, modelProgram, 0, -5, 0.12f, 0);
+        drawModel(&maple, modelProgram, 5, -8, 0.30f, 0);
+        drawModel(&bush, modelProgram, -2, -1, 0.15f, 0);
+
         glfwPollEvents();
         glfwSwapBuffers(window);
     }
