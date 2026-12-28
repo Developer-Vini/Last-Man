@@ -3,11 +3,14 @@
 #include <glad/gl.h>
 
 
-#define TERRAIN_SIZE 100
-#define TERRAIN_RESOLUTION 101
+#define TERRAIN_SIZE 160
+#define TERRAIN_RESOLUTION 161
 
 float getTerrainHeight(float x, float z){
-    return 1.2f * sinf(x * 0.08f) * cosf(z * 0.07f) + 0.35 * sinf(x * 0.4f + z * 0.3f);
+    float hills = 3.5f * sinf(x * 0.045f + sinf(z * 0.06f)) * cosf(z * 0.035f);
+    float medium = 0.8f * sinf(x * 0.17f + z * 0.13);
+    float detail = 0.15f * sinf(x * 0.65f) * cosf(z * 0.55f);
+    return hills + medium + detail;
 }
 
 Terrain createTerrain(void){
@@ -21,8 +24,8 @@ Terrain createTerrain(void){
 
     for(int z = 0; z < TERRAIN_RESOLUTION; z++){
         for(int x = 0; x < TERRAIN_RESOLUTION; x++){
-            float posX = x - 50.0f;
-            float posZ = z - 50.0f;
+            float posX = x - TERRAIN_SIZE * 0.5f;
+            float posZ = z - TERRAIN_SIZE * 0.5f;
             float posY = getTerrainHeight(posX, posZ);
         
             vertices[i++] = posX;
