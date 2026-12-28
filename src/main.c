@@ -7,7 +7,7 @@
 #include <math.h>
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
-
+#include "model.h"
 
 unsigned int loadTexture(const char *path){
     int width, height, channels;
@@ -179,6 +179,8 @@ int main(void){
         printf("error t init program: %u\n", program);
         return 0;
     }
+
+    Model tree = loadTree("assets/models/pine_trees_pack_lowpoly_game_ready_lods.glb", "Pine_big_1_LOD1");
 
     vec3 cameraPosition = { 0.0f, 1.0f, 5.0f };
     vec3 cameraTarget;

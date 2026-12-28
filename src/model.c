@@ -20,7 +20,7 @@ Model loadTree(const char *path, const char *name){
         printf("error openinh model\n");
         return model;
     }
-    if(cgltf_load_buffers(&options, path, &path) != cgltf_result_success){
+    if(cgltf_load_buffers(&options, data, path) != cgltf_result_success){
         printf("error loading buffers\n");
         cgltf_free(data);
         return model;
