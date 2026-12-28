@@ -33,10 +33,11 @@ int main(void){
         "uniform mat4 projection;\n"
         "out vec3 vertexColor;\n"
         "out vec3 viewPosition;\n"
-
+        "out vec3 worldPosition;\n"    
         "void main(){\n"
         "   vec4 pos = view * vec4(position, 1.0);\n"
         "   viewPosition = pos.xyz;\n"
+        "   worldPosition = position;\n"
         "   gl_Position = projection * pos;\n"
         "   vertexColor = color;\n"
         "}\n";
@@ -46,12 +47,38 @@ int main(void){
         "in vec3 viewPosition;\n"
         "out vec4 FragColor;\n"
         "in vec3 vertexColor;\n"
+        "in vec3 worldPosition;\n"
+        
+        "float hash(vec2 p){\n"
+        "   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);\n"
+        "}\n"
+        
+        "float noise(vec2 p){\n"
+        "   vec2 i = floor(p);\n"
+        "   vec2 f = fract(p);\n"
+        "   f = f * f * (3.0 - 2.0 * f);\n"
+        "   return mix(\n"
+                "mix(hash(i), hash(i + vec2(1, 0)), f.x), \n"
+                "mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);\n"
+        "}\n"
+
         "void main(){\n"
         "   vec3 fogColor = vec3(0.38, 0.42, 0.40);\n"
         "   float distance = length(viewPosition);\n"
         "   float density = 0.06;\n"
+        "   worldPosition = position;\n"
         "   float fog = exp(-density * distance);\n"
-        "   vec3 finalColor = mix(fogColor, vertexColor, fog);\n"
+        
+        "   vec3 dirt = vec3(0.16, 0.12, 0.08);\n"
+        "   vec3 moss = vec3(0.18, 0.25, 0.10);\n"
+        
+        "   float nois = noise(worldPosition.xz * 0.8);\n"
+        "   float detail = noise(worldPosition.xz * 25.0);\n"
+        
+        "   vec3 ground = mix(dirt, moss, nois);\n"
+        "   ground *= 0.7 + detail * 0.6;\n"
+        
+        "   vec3 finalColor = mix(fogColor, ground, fog);\n"
         "   FragColor = vec4(finalColor, 1.0);\n"
         "}\n";
         
