@@ -35,6 +35,8 @@ unsigned int loadTexture(const char *path){
 
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
     
+    glGenerateMipmap(GL_TEXTURE_2D);
+
     stbi_image_free(data);
 
     return texture;
@@ -82,6 +84,8 @@ int main(void){
         "out vec4 FragColor;\n"
         "in vec3 vertexColor;\n"
         "in vec3 worldPosition;\n"
+        "uniform sampler2D groundTex;\n"
+        "uniform sampler2D leavesTex;\n"
         
         "float hash(vec2 p){\n"
         "   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);\n"
@@ -102,15 +106,16 @@ int main(void){
         "   float density = 0.06;\n"
         // "   worldPosition = position;\n"
         "   float fog = exp(-density * distance);\n"
+        "   vec2 uv = worldPosition.xz * 0.5;\n"
+        "   vec3 dirt = texture(groundTex, uv).rgb;\n"
+        "   vec3 leaves = texture(leavesTex, uv).rgb;\n"
+        // "   vec3 moss = vec3(0.18, 0.25, 0.10);\n"
         
-        "   vec3 dirt = vec3(0.16, 0.12, 0.08);\n"
-        "   vec3 moss = vec3(0.18, 0.25, 0.10);\n"
+        "   float nois = noise(worldPosition.xz * 0.2);\n"
+        // "   float detail = noise(worldPosition.xz * 25.0);\n"
         
-        "   float nois = noise(worldPosition.xz * 0.8);\n"
-        "   float detail = noise(worldPosition.xz * 25.0);\n"
-        
-        "   vec3 ground = mix(dirt, moss, nois);\n"
-        "   ground *= 0.7 + detail * 0.6;\n"
+        "   vec3 ground = mix(dirt, leaves, smoothstep(0.3, 0.7, nois));\n"
+        // "   ground *= 0.7 + detail * 0.6;\n"
         
         "   vec3 finalColor = mix(fogColor, ground, fog);\n"
         "   FragColor = vec4(finalColor, 1.0);\n"
@@ -268,6 +273,16 @@ int main(void){
         glm_vec3_add(cameraPosition, cameraFront, cameraTarget);
 
         glUseProgram(program);
+        
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, groundTexture);
+        glUniform1i(glGetUniformLocation(program, "groundTex"), 0);
+
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, leavesTexture);
+        glUniform1i(glGetUniformLocation(program, "leavesTex"), 1);
+
+
         glm_lookat(cameraPosition, cameraTarget, cameraUp, view);
         glUniformMatrix4fv(viewLoc, 1, GL_FALSE, view[0]);
         glBindVertexArray(terrain.VAO);
