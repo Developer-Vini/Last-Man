@@ -11,11 +11,11 @@ typedef struct{
 } ModelMesh;
 
 typedef struct{
-    ModelMesh meshes[2];
+    ModelMesh meshes[16];
     int meshCount;
 } Model;
 
 
-Model loadTree(const char *path, const char *name);
+Model loadTree(const char *path);
 
 #endif

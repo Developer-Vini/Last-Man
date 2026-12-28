@@ -174,13 +174,16 @@ int main(void){
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
     
-
+//
     if(!program){
         printf("error t init program: %u\n", program);
         return 0;
     }
 
-    Model tree = loadTree("assets/models/pine_trees_pack_lowpoly_game_ready_lods.glb", "Pine_big_1_LOD1");
+    Model pine = loadTree("assets/models/pine_tree_game-ready.glb");
+    Model maple = loadTree("assets/models/maple_tree.glb");
+    Model bush = loadTree("assets/models/laurel_bush.glb");
+
 
     vec3 cameraPosition = { 0.0f, 1.0f, 5.0f };
     vec3 cameraTarget;
