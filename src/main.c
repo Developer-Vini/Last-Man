@@ -84,6 +84,105 @@ typedef struct{
     float rotation;
 } ForestObject;
 
+
+unsigned int createShadowMap(Terrain terrain, ForestObject *forest, int forestCount, mat4 lightSpace){
+    const char *depthVS = 
+        "#version 330 core\n"
+        "layout (location = 0) in vec3 position;\n"
+        "layout (location = 1) in vec2 uv;\n"
+        "uniform mat4 model;\n"
+        "uniform mat4 lightSpace;\n"
+        "out vec2 texCoord;\n"
+        "void main(){\n"
+        "   texCoord = uv;\n"
+        "   gl_Position = lightSpace * model * vec4(position, 1.0);\n"
+        "}\n";
+
+    const char *depthFS = 
+        "#version 330 core\n"
+        "in vec2 texCoord;\n"
+        "uniform sampler2D tex;\n"
+        "uniform bool hasTexture;\n"
+        "void main(){\n"
+        "   if(hasTexture && texture(tex, texCoord).a < 0.45)\n"
+        "       discard;\n"
+        "}\n";
+
+
+
+    unsigned int shader = createShaderProgram(depthVS, depthFS);
+
+    if(!shader){
+        return 0;
+    }
+
+    unsigned int FBO, depthMap;
+
+    glGenFramebuffers(1, &FBO);
+    glGenTextures(1, &depthMap);
+
+    glBindTexture(GL_TEXTURE_2D, depthMap);
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, 2048, 2048, 0, GL_DEPTH_COMPONENT, GL_FLOAT, NULL);
+    
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+
+
+    float border[] = {1,1,1,1};
+    glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, border);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, FBO);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depthMap, 0);
+
+    glDrawBuffer(GL_NONE);
+    glReadBuffer(GL_NONE);
+
+    if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE){
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glDeleteFramebuffers(1, &FBO);
+        glDeleteTextures(1, &depthMap);
+        glDeleteProgram(shader);
+        return 0;
+    }
+
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glViewport(0, 0, 2048, 2048);
+    glClear(GL_DEPTH_BUFFER_BIT);
+
+
+    glUseProgram(shader);
+
+    glUniformMatrix4fv(glGetUniformLocation(shader, "lightSpace"), 1, GL_FALSE, lightSpace[0]);
+
+    glUniform1i(glGetUniformLocation(shader, "tex"), 0);
+    glUniform1i(glGetUniformLocation(shader, "hasTexture"), 0);
+
+    mat4 identy;
+    glm_mat4_identity(identy);
+
+    glUniformMatrix4fv(glGetUniformLocation(shader, "model"), 1, GL_FALSE, identy[0]);
+    glBindVertexArray(terrain.VAO);
+    glDrawElements(GL_TRIANGLES, terrain.indexCount, GL_UNSIGNED_INT, 0);
+
+    for(int i = 0; i < forestCount; i++){
+        ForestObject *obj = &forest[i];
+
+        drawModel(obj->model, shader, obj->x, obj->z, obj->scale, obj->rotation);
+    }
+
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glUseProgram(0);
+
+    glDeleteFramebuffers(1, &FBO);
+    glDeleteProgram(shader);
+
+    return depthMap;
+
+}
+
 int main(void){
 
     float vertices[] = {
@@ -420,6 +519,20 @@ int main(void){
         glEnableVertexAttribArray(2);
         glVertexAttribDivisor(2, 1);
     }
+
+    mat4 lightView, lighProjection, lightSpace;
+
+    glm_lookat((vec3){-140, 76, -80}, (vec3){0, 0, 0}, (vec3){0, 1, 0}, lightView);
+    glm_ortho(-120, 120, -120, 120, 1, 350, lighProjection);
+    glm_mat4_mul(lighProjection, lightView, lightSpace);
+
+    unsigned int shadowMap = createShadowMap(terrain, forest, forestCount, lightSpace);
+
+    int width, heigth;
+    glfwGetFramebufferSize(window, &width, &heigth);
+    glViewport(0, 0, width, heigth);
+
+    printf("shadow map: %u\n", shadowMap);
 
     while (!glfwWindowShouldClose(window)){
         glClearColor(0.08f, 0.11f, 0.13f, 1.0f);
