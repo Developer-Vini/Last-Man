@@ -225,6 +225,8 @@ int main(void){
         "out vec4 FragColor;\n"
         "in vec3 vertexColor;\n"
         "in vec3 worldPosition;\n"
+        "uniform sampler2D shadowMap;\n"
+        "uniform mat4 lightSpace;\n"
         "uniform sampler2D groundTex;\n"
         "uniform sampler2D leavesTex;\n"
         
@@ -240,7 +242,14 @@ int main(void){
                 "mix(hash(i), hash(i + vec2(1, 0)), f.x), \n"
                 "mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);\n"
         "}\n"
-
+        "float calculateShadow(vec3 position){\n"
+        "   vec4 pos = lightSpace * vec4(position, 1.0);\n"
+        "   vec3 p = pos.xyz / pos.w;\n"
+        "   p = p * 0.5 + 0.5;\n"
+        "   if(p.z > 1.0 || p.z < 0.0) return 0.0;\n"
+        "   float depth = texture(shadowMap, p.xy).r;\n"
+        "   return p.z - 0.0006 > depth ? 1.0 : 0.0;\n"
+        "}\n"
         "void main(){\n"
         "   vec3 fogColor = vec3(0.08, 0.11, 0.13);\n"
         "   float distance = length(viewPosition);\n"
@@ -262,7 +271,9 @@ int main(void){
         "   vec3 lightDir = normalize(vec3(-0.7, 0.38, -0.4));\n"
         "   float diffuse = max(dot(normal, lightDir), 0.0);\n"
 
-        "   float light = 0.14 + diffuse * 0.38;\n"
+        // "   float light = 0.14 + diffuse * 0.38;\n"
+        "float shadow = calculateShadow(worldPosition);\n"
+        "float light = 0.14 + diffuse * 0.38 * (1.0 - shadow);\n"
         "   ground *= light * vec3(0.78, 0.88, 1.0);\n"
         "   vec3 finalColor = mix(fogColor, ground, fog);\n"
         "   FragColor = vec4(finalColor, 1.0);\n"
@@ -313,13 +324,28 @@ int main(void){
         "uniform sampler2D tex;\n"
         "uniform vec3 fallbackColor;\n"
         "uniform bool hasTexture;\n"
+        "uniform sampler2D shadowMap;\n"
+        "uniform mat4 lightSpace;\n"
         "out vec4 FragColor;\n"
+        
+        "float calculateShadow(vec3 position){\n"
+        "   vec4 pos = lightSpace * vec4(position, 1.0);\n"
+        "   vec3 p = pos.xyz / pos.w;\n"
+        "   p = p * 0.5 + 0.5;\n"
+        "   if(p.z > 1.0 || p.z < 0.0) return 0.0;\n"
+        "   float depth = texture(shadowMap, p.xy).r;\n"
+        "   return p.z - 0.0006 > depth ? 1.0 : 0.0;\n"
+        "}\n"
+        
         "void main(){\n"
         "   vec3 normal = normalize(cross(dFdx(worldPosition), dFdy(worldPosition)));\n"
         "   vec3 lightDir = normalize(vec3(-0.7, 0.38, -0.4));\n"
-        "   float light = 0.14 + abs(dot(normal, lightDir)) * 0.38;\n"
+        // "   float light = 0.14 + abs(dot(normal, lightDir)) * 0.38;\n"
+        
         "   vec4 color = hasTexture ? texture(tex, texCoord) : vec4(fallbackColor, 1.0);\n"
         "   if(color.a < 0.45) discard;\n"
+        "   float shadow = calculateShadow(worldPosition);\n"
+        "   float light = 0.14 + abs(dot(normal, lightDir)) * 0.38 * (1.0 - shadow);\n"
         "   color.rgb *= light * vec3(0.78, 0.88, 1.0);\n"
         "   float fog = exp(-0.0012 * dot(viewPosition, viewPosition));\n"
         "   vec3 result = mix(vec3(0.08, 0.11, 0.13), color.rgb, fog);\n"
@@ -330,7 +356,7 @@ int main(void){
         printf("Error initializing GLFW");
         return 1;
     }
-    
+
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -532,7 +558,23 @@ int main(void){
     glfwGetFramebufferSize(window, &width, &heigth);
     glViewport(0, 0, width, heigth);
 
-    printf("shadow map: %u\n", shadowMap);
+    // printf("shadow map: %u\n", shadowMap);
+
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, shadowMap);
+
+    glUseProgram(program);
+
+    glUniform1i(glGetUniformLocation(program, "shadowMap"), 2);
+    glUniformMatrix4fv(glGetUniformLocation(program, "lightSpace"), 1, GL_FALSE, lightSpace[0]);
+    
+    glUseProgram(modelProgram);
+
+    glUniform1i(glGetUniformLocation(modelProgram, "shadowMap"), 2);
+    glUniformMatrix4fv(glGetUniformLocation(modelProgram, "lightSpace"), 1, GL_FALSE, lightSpace[0]);
+
+    glActiveTexture(GL_TEXTURE0);
+
 
     while (!glfwWindowShouldClose(window)){
         glClearColor(0.08f, 0.11f, 0.13f, 1.0f);
