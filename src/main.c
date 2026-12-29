@@ -143,11 +143,11 @@ int main(void){
         "}\n"
 
         "void main(){\n"
-        "   vec3 fogColor = vec3(0.38, 0.42, 0.40);\n"
+        "   vec3 fogColor = vec3(0.08, 0.11, 0.13);\n"
         "   float distance = length(viewPosition);\n"
         "   float density = 0.06;\n"
         // "   worldPosition = position;\n"
-        "   float fog = exp(-density * distance);\n"
+        "   float fog = exp(-0.0012 * dot(viewPosition, viewPosition));\n"
         "   vec2 uv = worldPosition.xz * 0.5;\n"
         "   vec3 dirt = texture(groundTex, uv).rgb;\n"
         "   vec3 leaves = texture(leavesTex, uv).rgb;\n"
@@ -158,7 +158,13 @@ int main(void){
         
         "   vec3 ground = mix(dirt, leaves, smoothstep(0.3, 0.7, nois));\n"
         // "   ground *= 0.7 + detail * 0.6;\n"
-        
+        "   vec3 normal = normalize(cross(dFdx(worldPosition), dFdy(worldPosition)));\n"
+        "   if(normal.y < 0.0) normal = -normal;\n"
+        "   vec3 lightDir = normalize(vec3(-0.7, 0.38, -0.4));\n"
+        "   float diffuse = max(dot(normal, lightDir), 0.0);\n"
+
+        "   float light = 0.14 + diffuse * 0.38;\n"
+        "   ground *= light * vec3(0.78, 0.88, 1.0);\n"
         "   vec3 finalColor = mix(fogColor, ground, fog);\n"
         "   FragColor = vec4(finalColor, 1.0);\n"
         "}\n";
@@ -176,6 +182,7 @@ int main(void){
    
         "out vec2 texCoord;\n"
         "out vec3 viewPosition;\n"
+        "out vec3 worldPosition;\n"
 
         "void main(){\n"
         // "   vec4 pos = view * model * vec4(position, 1.0);\n"
@@ -191,7 +198,9 @@ int main(void){
         "   local.x += wind * h * h * 0.06;\n"
         "   local += instancePos;\n"
         "}\n"
-        "vec4 pos = view * model * vec4(local, 1.0);\n"
+        "vec4 world = model * vec4(local, 1.0);\n"
+        " worldPosition = world.xyz;\n"
+        "   vec4 pos = view * world;\n"
         "   viewPosition = pos.xyz;\n"
         "   texCoord = uv;\n"
         "   gl_Position = projection * pos;\n"
@@ -201,15 +210,20 @@ int main(void){
         "#version 330 core\n"
         "in vec2 texCoord;\n"
         "in vec3 viewPosition;\n"
+        "in vec3 worldPosition;\n"
         "uniform sampler2D tex;\n"
         "uniform vec3 fallbackColor;\n"
         "uniform bool hasTexture;\n"
         "out vec4 FragColor;\n"
         "void main(){\n"
+        "   vec3 normal = normalize(cross(dFdx(worldPosition), dFdy(worldPosition)));\n"
+        "   vec3 lightDir = normalize(vec3(-0.7, 0.38, -0.4));\n"
+        "   float light = 0.14 + abs(dot(normal, lightDir)) * 0.38;\n"
         "   vec4 color = hasTexture ? texture(tex, texCoord) : vec4(fallbackColor, 1.0);\n"
         "   if(color.a < 0.45) discard;\n"
-        "   float fog = exp(-0.06 * length(viewPosition));\n"
-        "   vec3 result = mix(vec3(0.38, 0.42, 0.40), color.rgb, fog);\n"
+        "   color.rgb *= light * vec3(0.78, 0.88, 1.0);\n"
+        "   float fog = exp(-0.0012 * dot(viewPosition, viewPosition));\n"
+        "   vec3 result = mix(vec3(0.08, 0.11, 0.13), color.rgb, fog);\n"
         "   FragColor = vec4(result, 1.0);\n"
         "}\n";
 
@@ -408,7 +422,7 @@ int main(void){
     }
 
     while (!glfwWindowShouldClose(window)){
-        glClearColor(0.38f, 0.42f, 0.40f, 1.0f);
+        glClearColor(0.08f, 0.11f, 0.13f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         double currentFrame = glfwGetTime();
