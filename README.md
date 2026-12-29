@@ -29,12 +29,29 @@ Open the terminal in the project folder and compile
 gcc src/*.c -o lastman.exe -Iinclude -Llibs -lglfw3 -lopengl32 -lgdi32 -lm
 ```
 Then, run the executable
-```powershel
+```powershell
 .\lastman.exe
 ```
 
 Or if you prefer (it's an even faster way, you can download the executable in the tags)
 
+# Credits
+
+## 3D models
+
+- Gameready grass - cynerix
+- laurel brush - scadl & co
+- maple tree - scadl & co
+- pine tree - oskar adamczyk
+- pine trees pack - lolipop
+- realistic tree pack - sattorov-murodjon
+
+All models CC BY 4.0
+
+## Textures
+- Forest Ground 01 - Poly Haven
+- Forest Ground 02 - Poly Haven
+
 # Licence
 
-The project is licensed by MIT
+My code is MIT license
