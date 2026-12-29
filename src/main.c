@@ -10,6 +10,9 @@
 #include "model.h"
 #include <stdlib.h>
 
+#define GRASS_SIDE 600
+#define GRASS_AMOUNT (GRASS_SIDE * GRASS_SIDE)
+
 static void drawModel(Model *object, unsigned int program, float x, float z, float scale, float rotation){
 
     mat4 transform;
@@ -80,8 +83,6 @@ typedef struct{
     float scale;
     float rotation;
 } ForestObject;
-
-
 
 int main(void){
 
@@ -166,6 +167,9 @@ int main(void){
         "#version 330 core\n"
         "layout(location = 0) in vec3 position;\n"
         "layout(location = 1) in vec2 uv;\n"
+        "layout(location = 2) in vec3 instancePos;\n"
+        "uniform bool grassMode;\n"
+        "uniform float time;\n"
         "uniform mat4 view;\n"
         "uniform mat4 model;\n"
         "uniform mat4 projection;\n"
@@ -174,7 +178,20 @@ int main(void){
         "out vec3 viewPosition;\n"
 
         "void main(){\n"
-        "   vec4 pos = view * model * vec4(position, 1.0);\n"
+        // "   vec4 pos = view * model * vec4(position, 1.0);\n"
+        "vec3 local = position;\n"
+
+        "if(grassMode){\n"
+        "   float a = fract(sin(dot(instancePos.xz, vec2(12.9898, 78.233))) * 43758.5453);\n"
+        "   float angle = a * 6.28318;\n"
+        "   local.xz = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * local.xz;\n"
+        "   local *= 0.85 + a * 0.3;\n"
+        "   float h = clamp(local.y / 0.412, 0.0, 1.0);\n"
+        "   float wind = sin(time * 2.0 + instancePos.x + instancePos.z);\n"
+        "   local.x += wind * h * h * 0.06;\n"
+        "   local += instancePos;\n"
+        "}\n"
+        "vec4 pos = view * model * vec4(local, 1.0);\n"
         "   viewPosition = pos.xyz;\n"
         "   texCoord = uv;\n"
         "   gl_Position = projection * pos;\n"
@@ -185,10 +202,11 @@ int main(void){
         "in vec2 texCoord;\n"
         "in vec3 viewPosition;\n"
         "uniform sampler2D tex;\n"
+        "uniform vec3 fallbackColor;\n"
         "uniform bool hasTexture;\n"
         "out vec4 FragColor;\n"
         "void main(){\n"
-        "   vec4 color = hasTexture ? texture(tex, texCoord) : vec4(0.25, 0.18, 0.10, 1.0);\n"
+        "   vec4 color = hasTexture ? texture(tex, texCoord) : vec4(fallbackColor, 1.0);\n"
         "   if(color.a < 0.45) discard;\n"
         "   float fog = exp(-0.06 * length(viewPosition));\n"
         "   vec3 result = mix(vec3(0.38, 0.42, 0.40), color.rgb, fog);\n"
@@ -261,7 +279,7 @@ int main(void){
     Model pine = loadTree("assets/models/pine_tree_game-ready.glb");
     Model maple = loadTree("assets/models/maple_tree.glb");
     Model bush = loadTree("assets/models/laurel_bush.glb");
-
+    Model grass = loadTree("assets/models/gameready_grass.glb");
 
     vec3 cameraPosition = { 0.0f, 1.0f, 5.0f };
     vec3 cameraTarget;
@@ -355,6 +373,40 @@ int main(void){
     // }
     
     
+    static vec3 grassPositions[GRASS_AMOUNT];
+    static vec3 visibleGrass[GRASS_AMOUNT];
+
+    float spacing = 158.0f / GRASS_SIDE;
+
+    int visibleCount = 0;
+
+    for(int i = 0; i < GRASS_AMOUNT; i++){
+        float x = -79.0f + (i % GRASS_SIDE) * spacing;
+        float z = -79.0f + (i / GRASS_SIDE) * spacing;
+        
+        x += (rand() % 100) / 100.0f * spacing;
+        z += (rand() % 100) / 100.0f * spacing;
+
+        grassPositions[i][0] = x;
+        grassPositions[i][1] = getTerrainHeight(x, z) - 0.02f;
+        grassPositions[i][2] = z;
+
+        // glm_vec3_copy(grassPositions[i], visibleGrass[visibleCount++]);
+    }
+
+    // int grassCount = 0;
+    unsigned int grassVBO;
+    glGenBuffers(1, &grassVBO);
+    glBindBuffer(GL_ARRAY_BUFFER, grassVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(visibleGrass), NULL, GL_DYNAMIC_DRAW);
+
+    for(int i = 0; i < grass.meshCount; i++){
+        glBindVertexArray(grass.meshes[i].VAO);  
+        glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, sizeof(vec3), (void*)0);
+        glEnableVertexAttribArray(2);
+        glVertexAttribDivisor(2, 1);
+    }
+
     while (!glfwWindowShouldClose(window)){
         glClearColor(0.38f, 0.42f, 0.40f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -432,6 +484,8 @@ int main(void){
 
         glUseProgram(modelProgram);
 
+        glUniform1i(glGetUniformLocation(modelProgram, "grassMode"), 0);
+
         glUniformMatrix4fv(glGetUniformLocation(modelProgram, "view"), 1, GL_FALSE, view[0]);
         glUniformMatrix4fv(glGetUniformLocation(modelProgram, "projection"), 1, GL_FALSE, projection[0]);
 
@@ -440,6 +494,10 @@ int main(void){
         // drawModel(&pine, modelProgram, 0, -5, 0.12f, 0);
         // drawModel(&maple, modelProgram, 5, -8, 0.30f, 0);
         // drawModel(&bush, modelProgram, -2, -1, 0.15f, 0);
+
+        glUniform3f(glGetUniformLocation(modelProgram, "fallbackColor"), 0.25, 0.18f, 0.10f);
+
+        int visibleCount = 0;
 
         for(int i = 0; i < forestCount; i++){
             ForestObject *obj = &forest[i];
@@ -453,6 +511,41 @@ int main(void){
             }
 
             drawModel(obj->model, modelProgram, obj->x, obj->z, obj->scale, obj->rotation);
+        }
+
+        for(int i = 0; i < GRASS_AMOUNT; i++){
+            float dx = grassPositions[i][0] - cameraPosition[0];
+            float dz = grassPositions[i][2] - cameraPosition[2];
+
+            if(dx * dx + dz * dz > 900.0f){
+                continue;
+            }
+
+            glm_vec3_copy(grassPositions[i], visibleGrass[visibleCount++]);
+        }
+
+        glBindBuffer(GL_ARRAY_BUFFER, grassVBO);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, visibleCount * sizeof(vec3), visibleGrass);
+
+        mat4 identy;
+        glm_mat4_identity(identy);
+
+        glUniformMatrix4fv(glGetUniformLocation(modelProgram, "model"), 1, GL_FALSE, identy[0]);
+
+        glUniform1i(glGetUniformLocation(modelProgram, "grassMode"), 1);
+        glUniform1i(glGetUniformLocation(modelProgram, "hasTexture"), 1);
+        glUniform1i(glGetUniformLocation(modelProgram, "time"), (float)currentFrame);
+
+        glActiveTexture(GL_TEXTURE0);
+
+
+        for(int i = 0; i < grass.meshCount; i++){
+            ModelMesh *mesh = &grass.meshes[i];
+
+            glBindTexture(GL_TEXTURE_2D, mesh->texture);
+            glBindVertexArray(mesh->VAO);
+
+            glDrawElementsInstanced(GL_TRIANGLES, mesh->indexCount, GL_UNSIGNED_INT, 0, visibleCount);
         }
 
         glfwPollEvents();
