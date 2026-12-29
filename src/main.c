@@ -10,6 +10,8 @@
 #include "model.h"
 #include <stdlib.h>
 
+#include "animation.h"
+
 #define GRASS_SIDE 600
 #define GRASS_AMOUNT (GRASS_SIDE * GRASS_SIDE)
 
@@ -419,6 +421,9 @@ int main(void){
     Model maple = loadTree("assets/models/maple_tree.glb");
     Model bush = loadTree("assets/models/laurel_bush.glb");
     Model grass = loadTree("assets/models/gameready_grass.glb");
+
+
+    AnimationModel animated = loadAnimateModel("assets/models/pistol_43_tactical__fps_animations.glb");
 
     vec3 cameraPosition = { 0.0f, 1.0f, 5.0f };
     vec3 cameraTarget;
