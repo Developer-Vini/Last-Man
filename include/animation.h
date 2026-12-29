@@ -21,6 +21,6 @@ typedef struct{
 
 
 AnimationModel loadAnimateModel(const char *path);
-
+// void updateAnimation(AnimationModel *model, int index, float deltaTime);
 #endif
 
