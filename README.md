@@ -7,6 +7,15 @@ As the name of the "game" already says, the last man, that is, you are lost in a
 
 As you can see, the graphics are very incredible, I didn't expect this result.
 
+# How to play? 
+
+The keys are currently only:
+
+w - Front
+A - Left back
+D - right side
+S - Rear
+
 # Technologies
 
 - C
